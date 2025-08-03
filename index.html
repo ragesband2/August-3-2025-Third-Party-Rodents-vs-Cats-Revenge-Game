@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Third Party Rodents vs Cats Revenge</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #222;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #ff6600;
+            text-shadow: 2px 2px 4px #000;
+            margin-bottom: 10px;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #333;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.5);
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 500px;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            grid-template-rows: repeat(15, 30px);
+            gap: 1px;
+            background-color: #111;
+            border: 3px solid #ff6600;
+            border-radius: 5px;
+        }
+        
+        .cell {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+        
+        .empty {
+            background-color: #444;
+        }
+        
+        .wall {
+            background-color: #666;
+            border: 1px solid #555;
+        }
+        
+        .bush {
+            background-color: #2a5d2a;
+            /* Square bushes */
+        }
+        
+        .stone {
+            background-color: #777;
+            border-radius: 5px;
+        }
+        
+        .rodent {
+            background-color: #888;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .rodent::before {
+            content: "🐭";
+            font-size: 20px;
+        }
+        
+        .cat {
+            background-color: #ff6600;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .cat::before {
+            content: "🐱";
+            font-size: 20px;
+        }
+        
+        .ex {
+            background-color: #ff3399;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .ex::before {
+            content: "💔";
+            font-size: 20px;
+        }
+        
+        .cheese {
+            background-color: #ffff99;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .cheese::before {
+            content: "🧀";
+            font-size: 20px;
+        }
+        
+        .trapped-cat {
+            background-color: #ff6600;
+            position: relative;
+        }
+        
+        .trapped-cat::before {
+            content: "🪤";
+            font-size: 20px;
+        }
+        
+        .trapped-ex {
+            background-color: #ff3399;
+            position: relative;
+        }
+        
+        .trapped-ex::before {
+            content: "🪤";
+            font-size: 20px;
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        
+        button {
+            background-color: #ff6600;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #e55a00;
+        }
+        
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #444;
+            border-radius: 5px;
+            min-height: 50px;
+            width: 450px;
+            text-align: center;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            background-color: #444;
+            padding: 15px;
+            border-radius: 5px;
+            max-width: 500px;
+        }
+        
+        .instructions h3 {
+            color: #ff6600;
+            margin-top: 0;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #ff6600;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="level-indicator">Level: <span id="current-level">1</span></div>
+    <h1>Third Party Rodents vs Cats Revenge</h1>
+    
+    <div class="game-container">
+        <div class="game-info">
+            <div>Lives: <span id="lives">3</span></div>
+            <div>Score: <span id="score">0</span></div>
+            <div>Enemies Left: <span id="cats-left">0</span></div>
+        </div>
+        
+        <div id="game-board" class="game-board"></div>
+        
+        <div class="controls">
+            <button id="start-btn">Start Game</button>
+            <button id="restart-btn">Restart Level</button>
+            <button id="mute-btn">Mute Sound</button>
+        </div>
+        
+        <div id="message" class="message">Press Start to begin your revenge!</div>
+    </div>
+    
+    <div class="instructions">
+        <h3>How to Play:</h3>
+        <ul>
+            <li>You are the rodent (🐭) seeking revenge against cats (🐱) and your ex (💔)</li>
+            <li>Use arrow keys to move around the board</li>
+            <li>Push bushes (🌿) and stones (🪨) to trap cats and your ex</li>
+            <li>Push bushes onto cats to turn them into cheese (🧀)</li>
+            <li>Eat cheese to gain points and eliminate cats</li>
+            <li>Trap all cats and your ex by surrounding them with bushes, stones, or walls</li>
+            <li>When trapped, enemies become (🪤)</li>
+            <li>Avoid getting caught by cats or your ex - it's game over!</li>
+            <li>Complete all 100 levels to win the game</li>
+        </ul>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            level: 1,
+            lives: 3,
+            score: 0,
+            board: [],
+            rodentPos: { x: 0, y: 0 },
+            cats: [],
+            exes: [],
+            bushes: [],
+            stones: [],
+            cheese: [],
+            walls: [],
+            gameActive: false,
+            muted: false,
+            moves: 0
+        };
+
+        // DOM elements
+        const gameBoard = document.getElementById('game-board');
+        const livesElement = document.getElementById('lives');
+        const scoreElement = document.getElementById('score');
+        const catsLeftElement = document.getElementById('cats-left');
+        const messageElement = document.getElementById('message');
+        const currentLevelElement = document.getElementById('current-level');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const muteBtn = document.getElementById('mute-btn');
+
+        // Sound effects
+        const sounds = {
+            move: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            push: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            trap: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            caught: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            levelComplete: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            gameOver: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            eatCheese: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+        };
+
+        // Initialize the game
+        function initGame() {
+            gameState.level = 1;
+            gameState.lives = 3;
+            gameState.score = 0;
+            gameState.gameActive = false;
+            updateUI();
+            showMessage("Press Start to begin your revenge!");
+        }
+
+        // Start the game
+        function startGame() {
+            gameState.gameActive = true;
+            gameState.level = 1;
+            gameState.lives = 3;
+            gameState.score = 0;
+            loadLevel(gameState.level);
+            speak("Welcome to Third Party Rodents vs Cats Revenge! Trap all cats and your ex to win!");
+        }
+
+        // Load a specific level
+        function loadLevel(level) {
+            // Reset game state for new level
+            gameState.board = Array(15).fill().map(() => Array(15).fill('empty'));
+            gameState.cats = [];
+            gameState.exes = [];
+            gameState.bushes = [];
+            gameState.stones = [];
+            gameState.cheese = [];
+            gameState.walls = [];
+            gameState.moves = 0;
+
+            // Generate level based on level number
+            generateLevel(level);
+            
+            // Update UI
+            updateUI();
+            renderBoard();
+            
+            // Play level start sound
+            playSound('move');
+            
+            // Speak level instructions
+            speak(`Level ${level}. Trap all ${gameState.cats.length} cats and ${gameState.exes.length} exes!`);
+        }
+
+        // Generate level based on level number
+        function generateLevel(level) {
+            // Create border walls
+            for (let i = 0; i < 15; i++) {
+                gameState.board[0][i] = 'wall';
+                gameState.board[14][i] = 'wall';
+                gameState.board[i][0] = 'wall';
+                gameState.board[i][14] = 'wall';
+                gameState.walls.push({x: 0, y: i});
+                gameState.walls.push({x: 14, y: i});
+                gameState.walls.push({x: i, y: 0});
+                gameState.walls.push({x: i, y: 14});
+            }
+
+            // Place rodent
+            gameState.rodentPos = { x: 7, y: 7 };
+            gameState.board[7][7] = 'rodent';
+
+            // Calculate number of cats and exes based on level
+            const numCats = Math.min(1 + Math.floor(level / 3), 8);
+            const numExes = Math.min(Math.floor(level / 5), 3);
+            const numBushes = Math.min(5 + Math.floor(level / 2), 20);
+            const numStones = Math.min(3 + Math.floor(level / 4), 15);
+
+            // Place cats
+            for (let i = 0; i < numCats; i++) {
+                let placed = false;
+                while (!placed) {
+                    const x = Math.floor(Math.random() * 13) + 1;
+                    const y = Math.floor(Math.random() * 13) + 1;
+                    
+                    if (gameState.board[y][x] === 'empty' && 
+                        Math.abs(x - 7) > 2 && Math.abs(y - 7) > 2) {
+                        gameState.board[y][x] = 'cat';
+                        gameState.cats.push({ x, y, trapped: false });
+                        placed = true;
+                    }
+                }
+            }
+
+            // Place exes
+            for (let i = 0; i < numExes; i++) {
+                let placed = false;
+                while (!placed) {
+                    const x = Math.floor(Math.random() * 13) + 1;
+                    const y = Math.floor(Math.random() * 13) + 1;
+                    
+                    if (gameState.board[y][x] === 'empty' && 
+                        Math.abs(x - 7) > 2 && Math.abs(y - 7) > 2) {
+                        gameState.board[y][x] = 'ex';
+                        gameState.exes.push({ x, y, trapped: false });
+                        placed = true;
+                    }
+                }
+            }
+
+            // Place bushes
+            for (let i = 0; i < numBushes; i++) {
+                let placed = false;
+                while (!placed) {
+                    const x = Math.floor(Math.random() * 13) + 1;
+                    const y = Math.floor(Math.random() * 13) + 1;
+                    
+                    if (gameState.board[y][x] === 'empty') {
+                        gameState.board[y][x] = 'bush';
+                        gameState.bushes.push({ x, y });
+                        placed = true;
+                    }
+                }
+            }
+
+            // Place stones
+            for (let i = 0; i < numStones; i++) {
+                let placed = false;
+                while (!placed) {
+                    const x = Math.floor(Math.random() * 13) + 1;
+                    const y = Math.floor(Math.random() * 13) + 1;
+                    
+                    if (gameState.board[y][x] === 'empty') {
+                        gameState.board[y][x] = 'stone';
+                        gameState.stones.push({ x, y });
+                        placed = true;
+                    }
+                }
+            }
+        }
+
+        // Render the game board
+        function renderBoard() {
+            gameBoard.innerHTML = '';
+            
+            for (let y = 0; y < 15; y++) {
+                for (let x = 0; x < 15; x++) {
+                    const cell = document.createElement('div');
+                    
+                    // Check what's in the board first
+                    const boardCell = gameState.board[y][x];
+                    if (boardCell !== 'empty') {
+                        cell.className = `cell ${boardCell}`;
+                    } else {
+                        // Check if there's cheese here
+                        const hasCheese = gameState.cheese.some(c => c.x === x && c.y === y);
+                        if (hasCheese) {
+                            cell.className = 'cell cheese';
+                        } else {
+                            cell.className = 'cell empty';
+                        }
+                    }
+                    
+                    gameBoard.appendChild(cell);
+                }
+            }
+        }
+
+        // Handle keyboard input
+        document.addEventListener('keydown', (e) => {
+            if (!gameState.gameActive) return;
+            
+            let dx = 0, dy = 0;
+            
+            switch(e.key) {
+                case 'ArrowUp': dy = -1; break;
+                case 'ArrowDown': dy = 1; break;
+                case 'ArrowLeft': dx = -1; break;
+                case 'ArrowRight': dx = 1; break;
+                default: return;
+            }
+            
+            moveRodent(dx, dy);
+        });
+
+        // Move the rodent
+        function moveRodent(dx, dy) {
+            const newX = gameState.rodentPos.x + dx;
+            const newY = gameState.rodentPos.y + dy;
+            
+            // Check if move is valid
+            if (newX < 0 || newX >= 15 || newY < 0 || newY >= 15) return;
+            
+            const targetCell = gameState.board[newY][newX];
+            
+            // Check if moving into a wall
+            if (targetCell === 'wall') return;
+            
+            // Check if moving into a bush or stone
+            if (targetCell === 'bush' || targetCell === 'stone') {
+                // Try to push the block
+                const blockNewX = newX + dx;
+                const blockNewY = newY + dy;
+                
+                // Check if block can be pushed
+                if (blockNewX < 0 || blockNewX >= 15 || blockNewY < 0 || blockNewY >= 15) return;
+                
+                const nextCell = gameState.board[blockNewY][blockNewX];
+                
+                // Check if pushing onto a cat (only bushes can turn cats into cheese)
+                if (targetCell === 'bush' && nextCell === 'cat') {
+                    // Turn cat into cheese
+                    const catIndex = gameState.cats.findIndex(c => c.x === blockNewX && c.y === blockNewY);
+                    if (catIndex !== -1) {
+                        gameState.cats.splice(catIndex, 1);
+                        gameState.cheese.push({ x: blockNewX, y: blockNewY });
+                        playSound('trap');
+                        speak("Bush crushed the cat! Now it's cheese!");
+                    }
+                } 
+                // Check if pushing onto an ex (only bushes can turn exes into cheese)
+                else if (targetCell === 'bush' && nextCell === 'ex') {
+                    // Turn ex into cheese
+                    const exIndex = gameState.exes.findIndex(e => e.x === blockNewX && e.y === blockNewY);
+                    if (exIndex !== -1) {
+                        gameState.exes.splice(exIndex, 1);
+                        gameState.cheese.push({ x: blockNewX, y: blockNewY });
+                        playSound('trap');
+                        speak("Bush crushed your ex! Now it's cheese!");
+                    }
+                }
+                // Check if pushing onto an empty cell or cheese
+                else if (nextCell === 'empty' || gameState.cheese.some(c => c.x === blockNewX && c.y === blockNewY)) {
+                    // Move the block
+                    gameState.board[blockNewY][blockNewX] = targetCell;
+                    
+                    // Update block position in arrays
+                    if (targetCell === 'bush') {
+                        const bushIndex = gameState.bushes.findIndex(b => b.x === newX && b.y === newY);
+                        if (bushIndex !== -1) {
+                            gameState.bushes[bushIndex] = { x: blockNewX, y: blockNewY };
+                        }
+                    } else if (targetCell === 'stone') {
+                        const stoneIndex = gameState.stones.findIndex(s => s.x === newX && s.y === newY);
+                        if (stoneIndex !== -1) {
+                            gameState.stones[stoneIndex] = { x: blockNewX, y: blockNewY };
+                        }
+                    }
+                    
+                    playSound('push');
+                } else {
+                    // Can't push the block
+                    return;
+                }
+                
+                // Clear the original block position
+                gameState.board[newY][newX] = 'empty';
+            }
+            
+            // Check if moving into a cat or ex
+            if (targetCell === 'cat' || targetCell === 'ex') {
+                // Game over
+                playSound('caught');
+                speak("Oh no! You've been caught!");
+                gameState.lives--;
+                updateUI();
+                
+                if (gameState.lives <= 0) {
+                    gameOver();
+                    return;
+                } else {
+                    showMessage(`You were caught! ${gameState.lives} lives remaining.`);
+                    // Reset level
+                    setTimeout(() => loadLevel(gameState.level), 1000);
+                    return;
+                }
+            }
+            
+            // Move the rodent
+            gameState.board[gameState.rodentPos.y][gameState.rodentPos.x] = 'empty';
+            gameState.rodentPos = { x: newX, y: newY };
+            gameState.board[newY][newX] = 'rodent';
+            
+            gameState.moves++;
+            playSound('move');
+            
+            // Check if rodent is on cheese
+            const cheeseIndex = gameState.cheese.findIndex(c => c.x === newX && c.y === newY);
+            if (cheeseIndex !== -1) {
+                // Eat the cheese
+                gameState.cheese.splice(cheeseIndex, 1);
+                gameState.score += 50;
+                playSound('eatCheese');
+                speak("Cheese eaten! Yum!");
+            }
+            
+            // Move cats and exes
+            moveEnemies();
+            
+            // Check if any cats or exes are trapped
+            checkTrappedEnemies();
+            
+            // Render the updated board
+            renderBoard();
+            
+            // Check if level is complete
+            if (gameState.cats.every(cat => cat.trapped) && gameState.exes.every(ex => ex.trapped) && 
+                gameState.cats.length === 0 && gameState.exes.length === 0) {
+                levelComplete();
+            }
+        }
+
+        // Move cats and exes
+        function moveEnemies() {
+            // Move cats
+            gameState.cats.forEach(cat => {
+                if (cat.trapped) return;
+                
+                // Simple AI: move towards rodent with some randomness
+                const dx = gameState.rodentPos.x - cat.x;
+                const dy = gameState.rodentPos.y - cat.y;
+                
+                // Determine direction (prioritize axis with greater distance)
+                let moveX = 0, moveY = 0;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    moveX = dx > 0 ? 1 : -1;
+                } else {
+                    moveY = dy > 0 ? 1 : -1;
+                }
+                
+                // Add some randomness
+                if (Math.random() < 0.3) {
+                    const directions = [[1,0], [-1,0], [0,1], [0,-1]];
+                    const randomDir = directions[Math.floor(Math.random() * directions.length)];
+                    moveX = randomDir[0];
+                    moveY = randomDir[1];
+                }
+                
+                const newX = cat.x + moveX;
+                const newY = cat.y + moveY;
+                
+                // Check if move is valid
+                if (newX >= 0 && newX < 15 && newY >= 0 && newY < 15 && 
+                    gameState.board[newY][newX] === 'empty') {
+                    gameState.board[cat.y][cat.x] = 'empty';
+                    cat.x = newX;
+                    cat.y = newY;
+                    gameState.board[newY][newX] = 'cat';
+                }
+            });
+            
+            // Move exes (similar to cats but with different behavior)
+            gameState.exes.forEach(ex => {
+                if (ex.trapped) return;
+                
+                // Exes move more randomly
+                const directions = [[1,0], [-1,0], [0,1], [0,-1]];
+                const randomDir = directions[Math.floor(Math.random() * directions.length)];
+                const moveX = randomDir[0];
+                const moveY = randomDir[1];
+                
+                const newX = ex.x + moveX;
+                const newY = ex.y + moveY;
+                
+                // Check if move is valid
+                if (newX >= 0 && newX < 15 && newY >= 0 && newY < 15 && 
+                    gameState.board[newY][newX] === 'empty') {
+                    gameState.board[ex.y][ex.x] = 'empty';
+                    ex.x = newX;
+                    ex.y = newY;
+                    gameState.board[newY][newX] = 'ex';
+                }
+            });
+        }
+
+        // Check if any enemies are trapped
+        function checkTrappedEnemies() {
+            // Check cats
+            gameState.cats.forEach(cat => {
+                if (cat.trapped) return;
+                
+                // Check if cat is surrounded by non-empty cells (walls, bushes, stones)
+                const directions = [[1,0], [-1,0], [0,1], [0,-1]];
+                let trapped = true;
+                
+                for (const [dx, dy] of directions) {
+                    const newX = cat.x + dx;
+                    const newY = cat.y + dy;
+                    
+                    if (newX >= 0 && newX < 15 && newY >= 0 && newY < 15) {
+                        const cell = gameState.board[newY][newX];
+                        if (cell === 'empty' || cell === 'rodent' || cell === 'cat' || cell === 'ex') {
+                            trapped = false;
+                            break;
+                        }
+                    }
+                }
+                
+                if (trapped) {
+                    cat.trapped = true;
+                    gameState.board[cat.y][cat.x] = 'trapped-cat';
+                    gameState.score += 100;
+                    playSound('trap');
+                    speak("Cat trapped! Revenge is sweet!");
+                }
+            });
+            
+            // Check exes
+            gameState.exes.forEach(ex => {
+                if (ex.trapped) return;
+                
+                // Check if ex is surrounded by non-empty cells (walls, bushes, stones)
+                const directions = [[1,0], [-1,0], [0,1], [0,-1]];
+                let trapped = true;
+                
+                for (const [dx, dy] of directions) {
+                    const newX = ex.x + dx;
+                    const newY = ex.y + dy;
+                    
+                    if (newX >= 0 && newX < 15 && newY >= 0 && newY < 15) {
+                        const cell = gameState.board[newY][newX];
+                        if (cell === 'empty' || cell === 'rodent' || cell === 'cat' || cell === 'ex') {
+                            trapped = false;
+                            break;
+                        }
+                    }
+                }
+                
+                if (trapped) {
+                    ex.trapped = true;
+                    gameState.board[ex.y][ex.x] = 'trapped-ex';
+                    gameState.score += 200;
+                    playSound('trap');
+                    speak("Ex trapped! Sweet revenge!");
+                }
+            });
+            
+            updateUI();
+        }
+
+        // Level complete
+        function levelComplete() {
+            playSound('levelComplete');
+            gameState.score += 500;
+            gameState.level++;
+            
+            if (gameState.level > 100) {
+                gameWin();
+            } else {
+                showMessage(`Level ${gameState.level - 1} complete! Prepare for level ${gameState.level}...`);
+                speak(`Level ${gameState.level - 1} complete! Get ready for level ${gameState.level}!`);
+                setTimeout(() => loadLevel(gameState.level), 2000);
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState.gameActive = false;
+            playSound('gameOver');
+            showMessage("Game Over! Your revenge has failed. Press Restart to try again.");
+            speak("Game over! Your revenge quest has ended. Try again to claim your victory!");
+        }
+
+        // Game win
+        function gameWin() {
+            gameState.gameActive = false;
+            playSound('levelComplete');
+            showMessage("Congratulations! You've completed all 100 levels and claimed your revenge!");
+            speak("Congratulations! You've completed all 100 levels and claimed your ultimate revenge! You are the rodent champion!");
+        }
+
+        // Update UI elements
+        function updateUI() {
+            livesElement.textContent = gameState.lives;
+            scoreElement.textContent = gameState.score;
+            currentLevelElement.textContent = gameState.level;
+            
+            const catsLeft = gameState.cats.filter(cat => !cat.trapped).length;
+            const exesLeft = gameState.exes.filter(ex => !ex.trapped).length;
+            catsLeftElement.textContent = catsLeft + exesLeft;
+        }
+
+        // Show message to player
+        function showMessage(text) {
+            messageElement.textContent = text;
+        }
+
+        // Play sound effect
+        function playSound(soundName) {
+            if (!gameState.muted && sounds[soundName]) {
+                sounds[soundName].currentTime = 0;
+                sounds[soundName].play();
+            }
+        }
+
+        // Speak text using Web Speech API
+        function speak(text) {
+            if ('speechSynthesis' in window && !gameState.muted) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', () => {
+            if (gameState.gameActive) {
+                loadLevel(gameState.level);
+                speak("Restarting level");
+            }
+        });
+        muteBtn.addEventListener('click', () => {
+            gameState.muted = !gameState.muted;
+            muteBtn.textContent = gameState.muted ? 'Unmute Sound' : 'Mute Sound';
+            speak(gameState.muted ? "Sound muted" : "Sound unmuted");
+        });
+
+        // Initialize game on load
+        initGame();
+    </script>
+</body>
+</html>
